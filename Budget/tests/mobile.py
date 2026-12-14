@@ -30,6 +30,12 @@ def locate(label, click=False):
             x,y,u,v=map(int,re.findall(r'\d+',wait.get('bounds')))
             adb('shell','input','tap',(x+u)//2,(y+v)//2)
             continue
+        if any(n.get("package")=="com.google.android.apps.nexuslauncher" for n in ns) and not any(n.get("package")=="ru.budunov.budget" for n in ns):
+            # The launcher can take focus during first-boot setup. Never
+            # recover from a crash of the application under test.
+            assert b"ru.budunov.budget" not in adb("logcat","-b","crash","-d")
+            adb("shell","am","start","-W","-n","ru.budunov.budget/.MainActivity")
+            continue
         for n in ns:
             title=' '.join((n.get('text','') or n.get('content-desc','')).split())
             if title==label or (not click and title.startswith(label+' ')):
@@ -45,6 +51,20 @@ try:
     time.sleep(4)
     locate('Доход')
     snap('start')
+    locate('Доход',True)
+    locate('Блок услуг')
+    snap('income')
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    locate('План',True)
+    locate('Жду оплату')
+    snap('plan')
+    locate('Команда',True)
+    locate('Проценты за услуги')
+    snap('team')
+    locate('Операции',True)
+    locate('Все')
+    snap('operations')
+    locate('Главная',True)
     locate('Указать начальные остатки',True)
     locate('Начало учёта')
     snap('initial')
@@ -67,19 +87,7 @@ try:
     adb('shell','am','start','-W','-n','ru.budunov.budget/.MainActivity')
     locate('12 345 ₽')
     snap('reloaded')
-    locate('Доход',True)
-    locate('Блок услуг')
-    snap('income')
-    adb('shell','input','keyevent','KEYCODE_BACK')
-    locate('План',True)
-    locate('Жду оплату')
-    snap('plan')
-    locate('Команда',True)
-    locate('Проценты за услуги')
-    snap('team')
-    locate('Операции',True)
-    locate('Все')
-    snap('operations')
+    assert b"ru.budunov.budget" not in adb("logcat","-b","crash","-d")
 finally:
     snap('last')
     Path('smoke/crash.txt').write_bytes(adb('logcat','-b','crash','-d'))
