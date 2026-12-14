@@ -39,3 +39,24 @@ jobs:
           path: compiled/
           retention-days: 1
           if-no-files-found: error
+      - name: Validate an ephemeral build with Android SDK tools
+        shell: bash
+        run: |
+          set -eu
+          export BUDGET_STORE_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -alias test -keyalg RSA -keysize 3072 -dname 'CN=CI' -storetype PKCS12 -keystore /tmp/check.p12 -storepass:env BUDGET_STORE_PASS -validity 2
+          python3 -m pip install -q cryptography
+          python3 Budget/tools/package_apk.py compiled /tmp/check.p12 /tmp/budget-test.apk
+          rm /tmp/check.p12
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 /tmp/budget-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/budget-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging /tmp/budget-test.apk | head -15
+      - name: Run Android 14 smoke test
+        run: bash Budget/tools/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke-test
+          path: smoke/
+          retention-days: 1
+          if-no-files-found: ignore
