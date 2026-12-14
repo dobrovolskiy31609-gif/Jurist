@@ -25,7 +25,8 @@ def locate(label, click=False):
         except (ET.ParseError,sp.CalledProcessError):
             continue
         for n in ns:
-            if label in (n.get('text','').strip(),n.get('content-desc','').strip()):
+            title=' '.join((n.get('text','') or n.get('content-desc','')).split())
+            if title==label or title.startswith(label+' '):
                 if click:
                     x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
                     adb('shell','input','tap',(x+u)//2,(y+v)//2)
@@ -36,6 +37,7 @@ def locate(label, click=False):
 Path('smoke').mkdir(exist_ok=True)
 try:
     time.sleep(4)
+    locate('Доход')
     snap('start')
     locate('Доход',True)
     locate('Блок услуг')
@@ -50,6 +52,26 @@ try:
     locate('Операции',True)
     locate('Все')
     snap('operations')
+    locate('Главная',True)
+    locate('Указать начальные остатки',True)
+    locate('Начало учёта')
+    snap('initial')
+    fields = [n for n in nodes() if n.get('class')=='android.widget.EditText']
+    assert fields, 'No money input'
+    cash = next((f for f in fields if f.get('resource-id')=='cash'),fields[0])
+    x,y,u,v = map(int,re.findall(r'\d+',cash.get('bounds')))
+    adb('shell','input','tap',(x+u)//2,(y+v)//2)
+    time.sleep(1)
+    adb('shell','input','text','12345')
+    time.sleep(1)
+    if b'mInputShown=true' in adb('shell','dumpsys','input_method'):
+        adb('shell','input','keyevent','KEYCODE_BACK')
+    locate('Сохранить',True)
+    locate('12 345 ₽')
+    adb('shell','am','force-stop','ru.budunov.budget')
+    adb('shell','am','start','-W','-n','ru.budunov.budget/.MainActivity')
+    locate('12 345 ₽')
+    snap('reloaded')
 finally:
     snap('last')
     Path('smoke/crash.txt').write_bytes(adb('logcat','-b','crash','-d'))

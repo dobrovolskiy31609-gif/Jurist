@@ -119,3 +119,7 @@ summary{font-size:14px;padding:9px 0;font-weight:600}
 @media(min-width:650px){main{padding-top:30px}nav{border-radius:22px 22px 0 0}.card{padding:20px}.list{padding-block:3px}.hero{padding:28px}.hero .arch{height:190px;width:230px}}
 @media(max-width:365px){main{padding:13px 12px 96px}.hero{padding:16px}.card{padding:13px}.list{padding:0 12px}.quick{gap:6px}#modal{padding-inline:14px}.kpis b{font-size:16px}.hero .split b{font-size:15px}.brand{font-size:15px}.entry{gap:8px}.entry .money{font-size:13px}.row{font-size:13px}h2{font-size:17px}}
 
+#form>button[type=submit]{position:sticky;bottom:0;z-index:1;box-shadow:0 -8px 11px #ffffffed,0 6px 0 0 #fff}
+#form>input,#form label input,#form label select{scroll-margin-block:78px}
+#form{scroll-padding-bottom:72px}
+@media(max-height:420px){#form>button[type=submit]{position:static;box-shadow:none}.top{position:static}}

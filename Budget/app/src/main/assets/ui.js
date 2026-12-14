@@ -89,7 +89,7 @@ function planPage(){
     return entry('item:'+p.key,p.kind,name(p),[late?'Просрочено':'',dateStr(p.date),p.repeat?'Каждый месяц':'',p.done?(p.left?'Частично':'Закрыто'):''].filter(Boolean).join(' · '),cash(p.left||p.sum,late?'neg':p.kind==='in'?'pos':''));
   }
   return bar()+goal(a)+`<div class="split">${btn('plan:in','Жду оплату','','in')}${btn('plan:out','К оплате','','in')}</div>`+
-    (cur?card(`<h3>До конца месяца</h3><div class="divider"></div>${row('Ждём от клиентов',f.waiting)}${row('Из них компании',f.net)}${row('Осталось оплатить',f.due)}${row('Прогноз свободных денег',f.expect,true)}<p>Текущие деньги за вычетом долга команде и платежей по выбранный месяц, плюс ожидаемые поступления после процентов. Просроченные суммы учтены.</p>`):'')+
+    (cur?card(`<h3>До конца месяца</h3><div class="divider"></div>${row('Ждём от клиентов',f.waiting)}${row('Из них компании',f.net)}${row('Осталось оплатить',f.due)}${row('Прогноз свободных денег',f.expect,true)}<p>Из денег компании вычтены долги сотрудникам и предстоящие расходы. Добавлены ожидаемые оплаты за вычетом процентов. Просроченные платежи учтены.</p>`):'')+
     sec('Предстоящие платежи')+(pending.length?card(pending.map(planRow).join(''),'list'):empty('Нет открытых платежей','Добавьте ожидаемую оплату клиента, аренду, зарплату или другие расходы.','plan'))+
     (done.length?sec('Закрытые')+card(done.map(planRow).join(''),'list'):'');
 }
@@ -140,7 +140,9 @@ function settings(){
 }
 function start(){
   modal('Начало учёта',`<p>Укажите деньги на начало выбранного дня. Поступления за этот день вносите отдельно.</p>${field('begin','Дата начала',d.start,'',`type="date" max="${L.today()}" required`)}${amt('cash','Наличные, ₽',d.cash)}${amt('bank','На счёте, ₽',d.bank)}${d.tx.length?note('Изменение начальных сумм пересчитает остатки. Введённые операции сохранятся.'):''}`,()=>{
-    persist({...d,ready:true,start:val('begin'),cash:number('cash'),bank:number('bank')},'Остатки сохранены');
+    const next={...d,ready:true,start:val('begin'),cash:number('cash'),bank:number('bank')};
+    L.check(next); if(m<L.month(next.start))m=L.month(next.start);
+    persist(next,'Остатки сохранены');
   });
 }
 function editGoal(){
@@ -196,7 +198,7 @@ function edit(kind,id='',plan=false,relation='',personId=''){
     (inc||exp?
       field('party',inc?'От кого':'Кому',initial.party,inc?'Клиент или организация':'Получатель')+
       sel('category',inc?'Блок услуг':'Статья расхода',inc?services:articles,selected)+
-      field('title',inc?'За что получили':'Назначение',initial.title,inc?'Уточнение услуги':'За что платим'):'')+
+      field('title',inc?(plan?'За что ждём оплату':'За что получили'):'Назначение',initial.title,inc?'Уточнение услуги':'За что платим'):'')+
     (inc?`<div class="sec"><h3>Проценты</h3></div>${pair(sel('who','Сотрудник',people(true),initial.who),amt('rate','Ставка, %',initial.rate))}
     <div id="extraBox">${pair(sel('extra','Дополнительно',people(true),initial.extra),amt('extraRate','Ставка, %',initial.extraRate))}</div><div class="note" id="split"></div>`:'')+
     (plan?check('repeat','Повторять каждый месяц',old?.repeat)+`<div id="recurring">${field('day','День месяца',old?.day||'','Как в дате','type="number" min="1" max="31"')}${amt('before','Оплачено до старта в первом месяце, ₽',old?.before)}${old?.stop?check('restart','Возобновить после '+nameMonth(old.stop),false):''}</div>`:
@@ -331,7 +333,7 @@ function dispatch(a,v,id){
     }
     case 'month':
       modal('Месяц отчёта',field('period','Месяц',m,'',`type="month" min="${L.month(d.start)}" max="2099-12" required`),()=>{
-        if(!L.validMonth(val('period')))throw Error('Выберите месяц.');
+        if(!L.validMonth(val('period'))||val('period')<L.month(d.start))throw Error('Выберите месяц.');
         m=val('period');closeSheet();render();
       },'Открыть',btn('today','Текущий месяц','light'));break;
     case 'today':m=current();closeSheet();render();break;
