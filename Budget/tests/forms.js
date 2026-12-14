@@ -50,7 +50,7 @@
     const original=JSON.stringify(d);
     const id=d.tx[0].id;
     button('tx:'+id);button('delete:tx:'+id);submit();
-    assert(!L.balances(d).due||L.balances(d).due===48000,'Transaction deletion');
+    assert(L.balances(d).due===33600&&L.balances(d).staff[0].advance===200000,'Transaction deletion');
     restore(original);submit();
     assert(JSON.stringify(d)===original,'Restore');
     assert(localStorage.getItem(key)===original,'Persistence');

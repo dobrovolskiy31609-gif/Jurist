@@ -38,7 +38,7 @@ try:
     time.sleep(4)
     snap('start')
     locate('Доход',True)
-    locate('Сумма, ₽')
+    locate('Блок услуг')
     snap('income')
     adb('shell','input','keyevent','KEYCODE_BACK')
     locate('План',True)
