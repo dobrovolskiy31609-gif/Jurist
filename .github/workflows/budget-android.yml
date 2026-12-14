@@ -17,6 +17,15 @@ jobs:
         run: |
           node --check Budget/app/src/main/assets/ui.js
           node --test Budget/tests/*.test.js
+      - name: Test entry forms on a mobile viewport
+        shell: bash
+        run: |
+          set -eu
+          cp -r Budget/app/src/main/assets /tmp/check-ui
+          cp Budget/tests/forms.js /tmp/check-ui/
+          sed -i 's|</body>|<script src="forms.js"></script></body>|' /tmp/check-ui/index.html
+          google-chrome --headless --disable-gpu --window-size=390,844 --user-data-dir=/tmp/budget-browser --dump-dom file:///tmp/check-ui/index.html > /tmp/output.html
+          grep -q 'BUDGET_UI_TEST_PASSED' /tmp/output.html || { tail -c 1000 /tmp/output.html; exit 1; }
       - name: Compile Android resources and classes
         shell: bash
         run: |

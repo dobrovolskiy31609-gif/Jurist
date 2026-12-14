@@ -2,9 +2,16 @@
 # Run only on a fresh CI runner. This AVD has no account or external data.
 set -euo pipefail
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-34;google_apis;x86_64'
 sdkmanager --install 'emulator' "$image" >/dev/null
-echo 'no' | avdmanager create avd --name budget-ci --package "$image" --device pixel_6 --force
+echo 'no' | avdmanager create avd --name budget-ci --package "$image" --device pixel_6 --force --path "$ANDROID_AVD_HOME/budget-ci.avd"
+test -f "$ANDROID_AVD_HOME/budget-ci.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/budget-ci.avd" > "$ANDROID_AVD_HOME/budget-ci.ini"
+emulator -list-avds
 if [[ -c /dev/kvm && ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
