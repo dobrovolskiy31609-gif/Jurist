@@ -26,7 +26,7 @@ def locate(label, click=False):
             continue
         for n in ns:
             title=' '.join((n.get('text','') or n.get('content-desc','')).split())
-            if title==label or title.startswith(label+' '):
+            if title==label or (not click and title.startswith(label+' ')):
                 if click:
                     x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
                     adb('shell','input','tap',(x+u)//2,(y+v)//2)
@@ -57,6 +57,9 @@ try:
     locate('Начало учёта')
     snap('initial')
     fields = [n for n in nodes() if n.get('class')=='android.widget.EditText']
+    # Select the two amount entries after the native date picker.
+    if len(fields)>2:
+        fields = fields[-2:]
     assert fields, 'No money input'
     cash = next((f for f in fields if f.get('resource-id')=='cash'),fields[0])
     x,y,u,v = map(int,re.findall(r'\d+',cash.get('bounds')))
@@ -64,7 +67,7 @@ try:
     time.sleep(1)
     adb('shell','input','text','12345')
     time.sleep(1)
-    if b'mInputShown=true' in adb('shell','dumpsys','input_method'):
+    if b'mInputShown=true' in adb('shell','dumpsys','input_method') or b'mIsInputViewShown=true' in adb('shell','dumpsys','input_method'):
         adb('shell','input','keyevent','KEYCODE_BACK')
     locate('Сохранить',True)
     locate('12 345 ₽')
