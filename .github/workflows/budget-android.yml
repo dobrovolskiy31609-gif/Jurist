@@ -1,0 +1,41 @@
+name: Check Android budget
+on:
+  push:
+    branches: [budunov-budget-android]
+    paths: ['Budget/**', '.github/workflows/budget-android.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check ledger
+        run: |
+          node --check Budget/app/src/main/assets/ui.js
+          node --test Budget/tests/*.test.js
+      - name: Compile Android resources and classes
+        shell: bash
+        run: |
+          set -eu
+          sdk="$ANDROID_HOME"
+          tools="$sdk/build-tools/35.0.0"
+          jar="$sdk/platforms/android-35/android.jar"
+          if ! test -f "$jar" || ! test -x "$tools/d8"; then sdkmanager "platforms;android-35" "build-tools;35.0.0"; fi
+          src=Budget/app/src/main
+          mkdir -p compiled obj
+          sed 's@<manifest @<manifest package="ru.budunov.budget" @' "$src/AndroidManifest.xml" > AndroidManifest.xml
+          "$tools/aapt2" compile --dir "$src/res" -o res.zip
+          "$tools/aapt2" link -I "$jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 --version-code 1 --version-name 1.0 -o resources.zip res.zip
+          unzip -q resources.zip -d compiled
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$jar" -d obj "$src/java/ru/budunov/budget/MainActivity.java"
+          "$tools/d8" --min-api 26 --lib "$jar" --output compiled $(find obj -name '*.class')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-compiled-resources
+          path: compiled/
+          retention-days: 1
+          if-no-files-found: error
